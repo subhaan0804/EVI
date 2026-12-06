@@ -85,8 +85,6 @@ app.use(express.static("public"));
 app.use(express.static(path.join(__dirname, 'public')));
 
 
-// Serve html2pdf.js from node_modules
-app.use('/js', express.static(path.join(__dirname, 'node_modules', 'html2pdf.js', 'dist')));
 
 // Middleware to check if user is logged in
 const isAuthenticated = (req, res, next) => {
