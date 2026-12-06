@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-mongoose.connect("mongodb://localhost:27017/users");
+mongoose.connect(process.env.MONGODB_URI || "mongodb://localhost:27017/users");
 
 const userDetails = new mongoose.Schema({
     name: {

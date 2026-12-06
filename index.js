@@ -1,4 +1,6 @@
+require("dotenv").config();
 const userRegistration = require("./mongoDB");
+const bcrypt = require("bcryptjs");
 const express = require("express");
 const ejs = require("ejs");
 const multer = require('multer');
@@ -57,11 +59,16 @@ function verifyTextContent(text) {
 }
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
+
+if (!process.env.SESSION_SECRET) {
+  console.error('SESSION_SECRET is not set. Copy .env.example to .env and fill it in.');
+  process.exit(1);
+}
 
 // Set up session middleware
 app.use(session({
-  secret: 'your-secret-key',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: true,
   cookie: { secure: false } // Set to true if using https
@@ -131,8 +138,6 @@ app.post('/register', async (req, res) => {
     const { name, dob, roll10, passYear10, email, phoneno, password, confirmPassword,aadhar, address } = req.body;
 
     // You can perform validation here (optional)
-    console.log(`${password}`);
-    console.log(`${confirmPassword}`);
     if (password !== confirmPassword) {
         console.log("Passwords do not match");
         return res.status(400).send('Passwords do not match');
@@ -146,18 +151,7 @@ app.post('/register', async (req, res) => {
             console.log("User already exists in DB");
             return res.send("User already exists in DB");
         }
-        // Insert the user data into the MongoDB database
-        console.log('Form Data:', {
-            name,
-            dob,
-            roll10,
-            passYear10,
-            email,
-            phoneno,
-            password,
-            aadhar,
-            address
-        });
+        const passwordHash = await bcrypt.hash(password, 12);
 
         const newUser = new userRegistration({
             name,
@@ -166,7 +160,7 @@ app.post('/register', async (req, res) => {
             passYear10,
             email,
             phoneno,
-            password,
+            password: passwordHash,
             aadhar,
             address
         });
@@ -194,8 +188,6 @@ app.get('/login', async (req, res) => {
 
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
-    console.log(email);
-    console.log(password);
     if (!email || !password) {
       return res.status(400).send({ error: 'Email and password are required' });
     }
@@ -203,7 +195,7 @@ app.post('/login', async (req, res) => {
     try {
       const user = await userRegistration.findOne({ email });
   
-      if (!user || user.password !== password) {
+      if (!user || !(await bcrypt.compare(password, user.password))) {
         return res.status(401).send({ error: 'Invalid email or password' });
       }
       
@@ -313,7 +305,7 @@ app.post('/upload', isAuthenticated, upload.fields([
 
 app.get('/result', isAuthenticated, async (req, res) => {
   try {
-      const user = await userRegistration.findById(req.session.user.id);
+      const user = await userRegistration.findById(req.session.user.id).select('-password');
       
       const uploadPath = path.join(__dirname, 'uploads');
       const userFilePrefix = `${user.name}_`;

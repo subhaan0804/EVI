@@ -10,20 +10,21 @@ Job-application portal prototype that checks uploaded documents automatically. A
 
 ## Stack
 
-Node.js, Express, EJS, MongoDB (Mongoose), multer, Tesseract.js, pdf-parse
+Node.js, Express, EJS, MongoDB (Mongoose), multer, Tesseract.js, pdf-parse, bcrypt
 
 ## Run
 
-Needs MongoDB running locally on `mongodb://localhost:27017`.
+Needs MongoDB (local by default, or set `MONGODB_URI`).
 
 ```sh
+cp .env.example .env   # set SESSION_SECRET
 npm install
 npx nodemon index.js   # http://localhost:3000
 ```
 
+Passwords are hashed with bcrypt (cost 12), and the session secret and database URI come from the environment.
+
 ## Limitations
 
-This is a prototype, not for real applicant data:
-
-- passwords are stored in plain text and the session secret is hard-coded
-- name matching is loose (one matching word is enough) and the content check is a placeholder
+- Name matching is loose: one matching word is enough, and the content check is a placeholder.
+- Documents are linked to users by a filename prefix built from the user's name, so two users with the same name would see each other's files.
